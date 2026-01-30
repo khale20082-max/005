@@ -75,6 +75,23 @@ const ChatPage = () => {
   const audioChunksRef = useRef([]);
   const audioRef = useRef(null);
 
+  // AI Settings State
+  const [aiSettings, setAiSettings] = useState({
+    name: 'مساعد خلودة المز',
+    subtitle: 'تحدث مع الذكاء الاصطناعي',
+    welcome_message: 'معك مساعد خلودة المز'
+  });
+
+  // Fetch AI Settings
+  const fetchAISettings = useCallback(async () => {
+    try {
+      const response = await axios.get(`${API}/ai/settings`);
+      setAiSettings(response.data);
+    } catch (error) {
+      console.error('Error fetching AI settings:', error);
+    }
+  }, []);
+
   // Fetch conversations
   const fetchConversations = useCallback(async () => {
     try {
@@ -117,6 +134,7 @@ const ChatPage = () => {
   }, []);
 
   useEffect(() => {
+    fetchAISettings();
     fetchConversations();
     fetchUsers();
     fetchFriendRequests();
