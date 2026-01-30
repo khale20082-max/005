@@ -36,7 +36,9 @@ import {
   Bell,
   Check,
   Bot,
-  Sparkles
+  Sparkles,
+  Mail,
+  Phone
 } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
