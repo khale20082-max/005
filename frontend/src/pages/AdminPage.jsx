@@ -115,16 +115,53 @@ const AdminPage = () => {
 
   const fetchAllData = async () => {
     try {
-      const [statsRes, usersRes, convsRes] = await Promise.all([
+      const [statsRes, usersRes, convsRes, aiSettingsRes, aiConvsRes] = await Promise.all([
         axios.get(`${API}/admin/stats`),
         axios.get(`${API}/admin/users`),
-        axios.get(`${API}/admin/conversations`)
+        axios.get(`${API}/admin/conversations`),
+        axios.get(`${API}/admin/ai/settings`),
+        axios.get(`${API}/admin/ai/conversations`)
       ]);
       setStats(statsRes.data);
       setUsers(usersRes.data);
       setConversations(convsRes.data);
+      setAiSettings(aiSettingsRes.data);
+      setAiConversations(aiConvsRes.data);
     } catch (error) {
       console.error('Error fetching data:', error);
+    }
+  };
+
+  const saveAISettings = async () => {
+    setSavingAI(true);
+    try {
+      await axios.put(`${API}/admin/ai/settings`, aiSettings);
+      toast.success('تم حفظ إعدادات المساعد الذكي');
+    } catch (error) {
+      toast.error('فشل حفظ الإعدادات');
+    } finally {
+      setSavingAI(false);
+    }
+  };
+
+  const deleteAIConversation = async (convId) => {
+    try {
+      await axios.delete(`${API}/admin/ai/conversations/${convId}`);
+      setAiConversations(aiConversations.filter(c => c.id !== convId));
+      toast.success('تم حذف المحادثة');
+    } catch (error) {
+      toast.error('فشل حذف المحادثة');
+    }
+  };
+
+  const clearAllAIConversations = async () => {
+    if (!window.confirm('هل أنت متأكد من حذف جميع محادثات الذكاء الاصطناعي؟')) return;
+    try {
+      await axios.delete(`${API}/admin/ai/conversations`);
+      setAiConversations([]);
+      toast.success('تم حذف جميع المحادثات');
+    } catch (error) {
+      toast.error('فشل حذف المحادثات');
     }
   };
 
