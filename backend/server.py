@@ -139,6 +139,7 @@ class AISettingsUpdate(BaseModel):
     subtitle: Optional[str] = None
     welcome_message: Optional[str] = None
     system_prompt: Optional[str] = None
+    avatar: Optional[str] = None
 
 class AdminLogin(BaseModel):
     password: str
@@ -555,6 +556,7 @@ DEFAULT_AI_SETTINGS = {
     "name": "مساعد خلودة المز",
     "subtitle": "تحدث مع الذكاء الاصطناعي",
     "welcome_message": "معك مساعد خلودة المز",
+    "avatar": "",
     "system_prompt": """أنت مساعد ذكي ودود اسمك "مساعد خلودة المز". 
 تساعد المستخدمين في:
 - الإجابة على أسئلتهم
