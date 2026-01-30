@@ -190,17 +190,6 @@ const LoginPage = () => {
           </Tabs>
         </Card>
 
-        {/* Admin Link */}
-        <div className="text-center mt-6">
-          <Button
-            variant="link"
-            onClick={() => navigate('/admin')}
-            className="text-muted-foreground hover:text-primary font-almarai"
-            data-testid="admin-link"
-          >
-            لوحة التحكم (للمدير)
-          </Button>
-        </div>
       </div>
     </div>
   );
