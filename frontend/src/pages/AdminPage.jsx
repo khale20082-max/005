@@ -4,6 +4,7 @@ import axios from 'axios';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
+import { Textarea } from '../components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '../components/ui/avatar';
@@ -27,7 +28,10 @@ import {
   Image,
   FileText,
   X,
-  ArrowRight
+  ArrowRight,
+  Bot,
+  Save,
+  Sparkles
 } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -50,6 +54,16 @@ const AdminPage = () => {
   const [playingAudio, setPlayingAudio] = useState(null);
   const [editingUser, setEditingUser] = useState(null);
   const [editUserData, setEditUserData] = useState({});
+
+  // AI Settings states
+  const [aiSettings, setAiSettings] = useState({
+    name: '',
+    subtitle: '',
+    welcome_message: '',
+    system_prompt: ''
+  });
+  const [aiConversations, setAiConversations] = useState([]);
+  const [savingAI, setSavingAI] = useState(false);
 
   const audioRef = React.useRef(null);
 
