@@ -54,6 +54,8 @@ const ChatPage = () => {
   const [showGroupModal, setShowGroupModal] = useState(false);
   const [showRequestsModal, setShowRequestsModal] = useState(false);
   const [showAIModal, setShowAIModal] = useState(false);
+  const [showImageModal, setShowImageModal] = useState(null);
+  const [showUserProfile, setShowUserProfile] = useState(null);
   const [groupName, setGroupName] = useState('');
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [isRecording, setIsRecording] = useState(false);
