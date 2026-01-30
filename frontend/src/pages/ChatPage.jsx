@@ -6,6 +6,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '../components/ui/avatar';
 import { ScrollArea } from '../components/ui/scroll-area';
+import { Badge } from '../components/ui/badge';
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -30,7 +31,12 @@ import {
   X,
   Play,
   Pause,
-  FileText
+  FileText,
+  UserPlus,
+  Bell,
+  Check,
+  Bot,
+  Sparkles
 } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -46,12 +52,19 @@ const ChatPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showNewChat, setShowNewChat] = useState(false);
   const [showGroupModal, setShowGroupModal] = useState(false);
+  const [showRequestsModal, setShowRequestsModal] = useState(false);
+  const [showAIModal, setShowAIModal] = useState(false);
   const [groupName, setGroupName] = useState('');
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [isRecording, setIsRecording] = useState(false);
   const [editingMessage, setEditingMessage] = useState(null);
   const [editContent, setEditContent] = useState('');
   const [playingAudio, setPlayingAudio] = useState(null);
+  const [friendRequests, setFriendRequests] = useState([]);
+  const [requestMessage, setRequestMessage] = useState('');
+  const [aiMessage, setAIMessage] = useState('');
+  const [aiResponse, setAIResponse] = useState('');
+  const [aiLoading, setAILoading] = useState(false);
   
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -79,6 +92,16 @@ const ChatPage = () => {
     }
   }, [user?.id]);
 
+  // Fetch friend requests
+  const fetchFriendRequests = useCallback(async () => {
+    try {
+      const response = await axios.get(`${API}/friend-requests/received`);
+      setFriendRequests(response.data);
+    } catch (error) {
+      console.error('Error fetching friend requests:', error);
+    }
+  }, []);
+
   // Fetch messages
   const fetchMessages = useCallback(async (convId) => {
     if (!convId) return;
@@ -93,7 +116,8 @@ const ChatPage = () => {
   useEffect(() => {
     fetchConversations();
     fetchUsers();
-  }, [fetchConversations, fetchUsers]);
+    fetchFriendRequests();
+  }, [fetchConversations, fetchUsers, fetchFriendRequests]);
 
   // Polling for new messages
   useEffect(() => {
@@ -105,6 +129,14 @@ const ChatPage = () => {
 
     return () => clearInterval(interval);
   }, [selectedConv, fetchMessages]);
+
+  // Poll for friend requests
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchFriendRequests();
+    }, 10000);
+    return () => clearInterval(interval);
+  }, [fetchFriendRequests]);
 
   useEffect(() => {
     if (selectedConv) {
@@ -217,18 +249,41 @@ const ChatPage = () => {
     }
   };
 
-  // Start new conversation
-  const startNewChat = async (otherUser) => {
+  // Send friend request
+  const sendFriendRequest = async (otherUser) => {
     try {
-      const response = await axios.post(`${API}/conversations`, {
-        participant_ids: [otherUser.id],
-        is_group: false
+      await axios.post(`${API}/friend-requests`, {
+        to_user_id: otherUser.id,
+        message: requestMessage
       });
-      setConversations([response.data, ...conversations]);
-      setSelectedConv(response.data);
+      toast.success(`تم إرسال طلب المحادثة إلى ${otherUser.name}`);
       setShowNewChat(false);
+      setRequestMessage('');
     } catch (error) {
-      toast.error('فشل إنشاء المحادثة');
+      toast.error(error.response?.data?.detail || 'فشل إرسال الطلب');
+    }
+  };
+
+  // Accept friend request
+  const acceptRequest = async (requestId) => {
+    try {
+      const response = await axios.put(`${API}/friend-requests/${requestId}/accept`);
+      toast.success('تم قبول الطلب');
+      fetchFriendRequests();
+      fetchConversations();
+    } catch (error) {
+      toast.error('فشل قبول الطلب');
+    }
+  };
+
+  // Reject friend request
+  const rejectRequest = async (requestId) => {
+    try {
+      await axios.put(`${API}/friend-requests/${requestId}/reject`);
+      toast.success('تم رفض الطلب');
+      fetchFriendRequests();
+    } catch (error) {
+      toast.error('فشل رفض الطلب');
     }
   };
 
@@ -295,6 +350,37 @@ const ChatPage = () => {
     }
   };
 
+  // AI Assistant
+  const askAI = async () => {
+    if (!aiMessage.trim()) return;
+    setAILoading(true);
+    try {
+      const context = messages.slice(-10).map(m => ({
+        content: m.content,
+        sender_name: m.sender_name,
+        is_mine: m.sender_id === user?.id
+      }));
+
+      const response = await axios.post(`${API}/ai/chat`, {
+        message: aiMessage,
+        conversation_context: context
+      });
+      setAIResponse(response.data.response);
+    } catch (error) {
+      toast.error('فشل الاتصال بالمساعد الذكي');
+    } finally {
+      setAILoading(false);
+    }
+  };
+
+  // Use AI suggestion
+  const useAISuggestion = (text) => {
+    setNewMessage(text);
+    setShowAIModal(false);
+    setAIResponse('');
+    setAIMessage('');
+  };
+
   // Get conversation display name
   const getConvName = (conv) => {
     if (conv.is_group) return conv.group_name;
@@ -314,6 +400,11 @@ const ChatPage = () => {
     return name?.toLowerCase().includes(searchQuery.toLowerCase());
   });
 
+  const filteredUsers = users.filter(u => 
+    u.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    u.email?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
     <div className="h-screen flex bg-background" dir="rtl">
       {/* Sidebar */}
@@ -322,30 +413,47 @@ const ChatPage = () => {
         <div className="p-4 border-b border-border flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Avatar className="w-10 h-10">
-              <AvatarImage src={user?.avatar} />
+              <AvatarImage src={user?.avatar ? `${process.env.REACT_APP_BACKEND_URL}${user.avatar}` : ''} />
               <AvatarFallback className="bg-primary text-primary-foreground">
                 {user?.name?.charAt(0)}
               </AvatarFallback>
             </Avatar>
             <span className="font-tajawal font-semibold">{user?.name}</span>
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" data-testid="menu-btn">
-                <MoreVertical className="w-5 h-5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuItem onClick={() => navigate('/profile')} data-testid="profile-menu-item">
-                <Settings className="w-4 h-4 me-2" />
-                الملف الشخصي
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={logout} data-testid="logout-menu-item">
-                <LogOut className="w-4 h-4 me-2" />
-                تسجيل الخروج
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex items-center gap-1">
+            {/* Friend Requests Bell */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative"
+              onClick={() => setShowRequestsModal(true)}
+              data-testid="requests-btn"
+            >
+              <Bell className="w-5 h-5" />
+              {friendRequests.length > 0 && (
+                <Badge className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs bg-accent">
+                  {friendRequests.length}
+                </Badge>
+              )}
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" data-testid="menu-btn">
+                  <MoreVertical className="w-5 h-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                <DropdownMenuItem onClick={() => navigate('/profile')} data-testid="profile-menu-item">
+                  <Settings className="w-4 h-4 me-2" />
+                  الملف الشخصي
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={logout} data-testid="logout-menu-item">
+                  <LogOut className="w-4 h-4 me-2" />
+                  تسجيل الخروج
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
 
         {/* Search and Actions */}
@@ -368,8 +476,8 @@ const ChatPage = () => {
               onClick={() => setShowNewChat(true)}
               data-testid="new-chat-btn"
             >
-              <Plus className="w-4 h-4 me-1" />
-              محادثة جديدة
+              <UserPlus className="w-4 h-4 me-1" />
+              طلب محادثة
             </Button>
             <Button
               variant="outline"
@@ -400,7 +508,7 @@ const ChatPage = () => {
               >
                 <div className="flex items-center gap-3">
                   <Avatar>
-                    <AvatarImage src={getConvAvatar(conv)} />
+                    <AvatarImage src={getConvAvatar(conv) ? `${process.env.REACT_APP_BACKEND_URL}${getConvAvatar(conv)}` : ''} />
                     <AvatarFallback className="bg-primary/20 text-primary">
                       {conv.is_group ? <Users className="w-4 h-4" /> : getConvName(conv)?.charAt(0)}
                     </AvatarFallback>
@@ -423,21 +531,34 @@ const ChatPage = () => {
         {selectedConv ? (
           <>
             {/* Chat Header */}
-            <div className="p-4 border-b border-border bg-card flex items-center gap-3">
-              <Avatar>
-                <AvatarImage src={getConvAvatar(selectedConv)} />
-                <AvatarFallback className="bg-primary/20 text-primary">
-                  {selectedConv.is_group ? <Users className="w-4 h-4" /> : getConvName(selectedConv)?.charAt(0)}
-                </AvatarFallback>
-              </Avatar>
-              <div>
-                <h2 className="font-tajawal font-semibold">{getConvName(selectedConv)}</h2>
-                {selectedConv.is_group && (
-                  <p className="text-sm text-muted-foreground">
-                    {selectedConv.participants?.length} أعضاء
-                  </p>
-                )}
+            <div className="p-4 border-b border-border bg-card flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Avatar>
+                  <AvatarImage src={getConvAvatar(selectedConv) ? `${process.env.REACT_APP_BACKEND_URL}${getConvAvatar(selectedConv)}` : ''} />
+                  <AvatarFallback className="bg-primary/20 text-primary">
+                    {selectedConv.is_group ? <Users className="w-4 h-4" /> : getConvName(selectedConv)?.charAt(0)}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <h2 className="font-tajawal font-semibold">{getConvName(selectedConv)}</h2>
+                  {selectedConv.is_group && (
+                    <p className="text-sm text-muted-foreground">
+                      {selectedConv.participants?.length} أعضاء
+                    </p>
+                  )}
+                </div>
               </div>
+              {/* AI Assistant Button */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowAIModal(true)}
+                className="gap-2"
+                data-testid="ai-assistant-btn"
+              >
+                <Bot className="w-4 h-4" />
+                المساعد الذكي
+              </Button>
             </div>
 
             {/* Messages */}
@@ -456,12 +577,10 @@ const ChatPage = () => {
                       } px-4 py-3 relative group animate-fade-in`}
                       data-testid={`message-${msg.id}`}
                     >
-                      {/* Sender name for groups */}
                       {selectedConv.is_group && msg.sender_id !== user?.id && (
                         <p className="text-xs font-medium mb-1 opacity-80">{msg.sender_name}</p>
                       )}
 
-                      {/* Message content */}
                       {editingMessage === msg.id ? (
                         <div className="flex items-center gap-2">
                           <Input
@@ -518,7 +637,6 @@ const ChatPage = () => {
                         </>
                       )}
 
-                      {/* Message time and actions */}
                       <div className="flex items-center justify-between mt-1">
                         <span className="text-[10px] opacity-60">
                           {new Date(msg.created_at).toLocaleTimeString('ar-SA', {
@@ -608,43 +726,130 @@ const ChatPage = () => {
               <h2 className="text-xl font-tajawal font-semibold text-muted-foreground">
                 اختر محادثة للبدء
               </h2>
+              <p className="text-sm text-muted-foreground mt-2">
+                أو أرسل طلب محادثة جديد
+              </p>
             </div>
           </div>
         )}
       </div>
 
-      {/* New Chat Modal */}
+      {/* New Chat / Friend Request Modal */}
       {showNewChat && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowNewChat(false)}>
           <div className="bg-card rounded-xl p-6 w-full max-w-md m-4 animate-slide-up" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-tajawal font-semibold">محادثة جديدة</h2>
+              <h2 className="text-xl font-tajawal font-semibold">إرسال طلب محادثة</h2>
               <Button variant="ghost" size="icon" onClick={() => setShowNewChat(false)}>
                 <X className="w-5 h-5" />
               </Button>
             </div>
+            <div className="mb-4">
+              <Input
+                placeholder="رسالة مع الطلب (اختياري)"
+                value={requestMessage}
+                onChange={(e) => setRequestMessage(e.target.value)}
+                data-testid="request-message-input"
+              />
+            </div>
             <ScrollArea className="h-64">
               <div className="space-y-2">
-                {users.map((u) => (
+                {filteredUsers.map((u) => (
                   <div
                     key={u.id}
-                    onClick={() => startNewChat(u)}
-                    className="flex items-center gap-3 p-3 rounded-lg cursor-pointer hover:bg-secondary transition-colors"
+                    className="flex items-center justify-between p-3 rounded-lg hover:bg-secondary transition-colors"
                     data-testid={`user-select-${u.id}`}
                   >
-                    <Avatar>
-                      <AvatarImage src={u.avatar} />
-                      <AvatarFallback className="bg-primary/20 text-primary">
-                        {u.name?.charAt(0)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <p className="font-almarai font-medium">{u.name}</p>
-                      <p className="text-sm text-muted-foreground">{u.email}</p>
+                    <div className="flex items-center gap-3">
+                      <Avatar>
+                        <AvatarImage src={u.avatar ? `${process.env.REACT_APP_BACKEND_URL}${u.avatar}` : ''} />
+                        <AvatarFallback className="bg-primary/20 text-primary">
+                          {u.name?.charAt(0)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <p className="font-almarai font-medium">{u.name}</p>
+                        <p className="text-sm text-muted-foreground">{u.bio || u.email}</p>
+                      </div>
                     </div>
+                    <Button
+                      size="sm"
+                      onClick={() => sendFriendRequest(u)}
+                      data-testid={`send-request-${u.id}`}
+                    >
+                      <UserPlus className="w-4 h-4 me-1" />
+                      طلب
+                    </Button>
                   </div>
                 ))}
               </div>
+            </ScrollArea>
+          </div>
+        </div>
+      )}
+
+      {/* Friend Requests Modal */}
+      {showRequestsModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowRequestsModal(false)}>
+          <div className="bg-card rounded-xl p-6 w-full max-w-md m-4 animate-slide-up" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-tajawal font-semibold">طلبات المحادثة</h2>
+              <Button variant="ghost" size="icon" onClick={() => setShowRequestsModal(false)}>
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+            <ScrollArea className="h-64">
+              {friendRequests.length > 0 ? (
+                <div className="space-y-3">
+                  {friendRequests.map((req) => (
+                    <div
+                      key={req.id}
+                      className="p-4 rounded-lg bg-secondary/50"
+                      data-testid={`friend-request-${req.id}`}
+                    >
+                      <div className="flex items-center gap-3 mb-2">
+                        <Avatar>
+                          <AvatarImage src={req.from_user_avatar ? `${process.env.REACT_APP_BACKEND_URL}${req.from_user_avatar}` : ''} />
+                          <AvatarFallback className="bg-primary/20 text-primary">
+                            {req.from_user_name?.charAt(0)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <p className="font-almarai font-medium">{req.from_user_name}</p>
+                          {req.message && (
+                            <p className="text-sm text-muted-foreground">"{req.message}"</p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => acceptRequest(req.id)}
+                          data-testid={`accept-request-${req.id}`}
+                        >
+                          <Check className="w-4 h-4 me-1" />
+                          قبول
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="flex-1"
+                          onClick={() => rejectRequest(req.id)}
+                          data-testid={`reject-request-${req.id}`}
+                        >
+                          <X className="w-4 h-4 me-1" />
+                          رفض
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex items-center justify-center h-full text-muted-foreground">
+                  <p className="font-almarai">لا توجد طلبات جديدة</p>
+                </div>
+              )}
             </ScrollArea>
           </div>
         </div>
@@ -687,7 +892,7 @@ const ChatPage = () => {
                       }`}
                     >
                       <Avatar>
-                        <AvatarImage src={u.avatar} />
+                        <AvatarImage src={u.avatar ? `${process.env.REACT_APP_BACKEND_URL}${u.avatar}` : ''} />
                         <AvatarFallback className="bg-primary/20 text-primary">
                           {u.name?.charAt(0)}
                         </AvatarFallback>
@@ -705,6 +910,67 @@ const ChatPage = () => {
               >
                 إنشاء المجموعة ({selectedUsers.length} أعضاء)
               </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AI Assistant Modal */}
+      {showAIModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowAIModal(false)}>
+          <div className="bg-card rounded-xl p-6 w-full max-w-lg m-4 animate-slide-up" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Bot className="w-6 h-6 text-primary" />
+                <h2 className="text-xl font-tajawal font-semibold">المساعد الذكي</h2>
+              </div>
+              <Button variant="ghost" size="icon" onClick={() => setShowAIModal(false)}>
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+            
+            <div className="space-y-4">
+              <div className="flex gap-2">
+                <Input
+                  placeholder="اسأل المساعد أو اطلب اقتراح رد..."
+                  value={aiMessage}
+                  onChange={(e) => setAIMessage(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && askAI()}
+                  data-testid="ai-input"
+                />
+                <Button onClick={askAI} disabled={aiLoading} data-testid="ai-send-btn">
+                  {aiLoading ? (
+                    <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white"></div>
+                  ) : (
+                    <Sparkles className="w-4 h-4" />
+                  )}
+                </Button>
+              </div>
+
+              {aiResponse && (
+                <div className="p-4 rounded-lg bg-secondary/50 animate-fade-in">
+                  <p className="text-sm text-muted-foreground mb-2">رد المساعد:</p>
+                  <p className="font-almarai whitespace-pre-wrap">{aiResponse}</p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="mt-3"
+                    onClick={() => useAISuggestion(aiResponse)}
+                    data-testid="use-ai-suggestion-btn"
+                  >
+                    استخدم هذا الرد
+                  </Button>
+                </div>
+              )}
+
+              <div className="text-xs text-muted-foreground">
+                <p>أمثلة للأسئلة:</p>
+                <ul className="list-disc list-inside mt-1 space-y-1">
+                  <li>اقترح رداً مناسباً</li>
+                  <li>كيف أرد بأدب على هذه الرسالة؟</li>
+                  <li>ساعدني في صياغة رسالة شكر</li>
+                </ul>
+              </div>
             </div>
           </div>
         </div>
