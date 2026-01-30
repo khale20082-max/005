@@ -819,7 +819,16 @@ const ChatPage = () => {
                       data-testid={`message-${msg.id}`}
                     >
                       {selectedConv.is_group && msg.sender_id !== user?.id && (
-                        <p className="text-xs font-medium mb-1 opacity-80">{msg.sender_name}</p>
+                        <p 
+                          className="text-xs font-medium mb-1 opacity-80 cursor-pointer hover:underline"
+                          onClick={() => {
+                            const sender = users.find(u => u.id === msg.sender_id) || 
+                              selectedConv.participants?.find(p => p.id === msg.sender_id);
+                            if (sender) setShowUserProfile(sender);
+                          }}
+                        >
+                          {msg.sender_name}
+                        </p>
                       )}
 
                       {editingMessage === msg.id ? (
