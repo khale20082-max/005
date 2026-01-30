@@ -60,12 +60,15 @@ const AdminPage = () => {
     name: '',
     subtitle: '',
     welcome_message: '',
-    system_prompt: ''
+    system_prompt: '',
+    avatar: ''
   });
   const [aiConversations, setAiConversations] = useState([]);
   const [savingAI, setSavingAI] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const audioRef = React.useRef(null);
+  const aiAvatarInputRef = React.useRef(null);
 
   // Check authentication
   useEffect(() => {
