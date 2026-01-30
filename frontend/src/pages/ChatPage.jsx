@@ -79,7 +79,8 @@ const ChatPage = () => {
   const [aiSettings, setAiSettings] = useState({
     name: 'مساعد خلودة المز',
     subtitle: 'تحدث مع الذكاء الاصطناعي',
-    welcome_message: 'معك مساعد خلودة المز'
+    welcome_message: 'معك مساعد خلودة المز',
+    avatar: ''
   });
 
   // Fetch AI Settings
