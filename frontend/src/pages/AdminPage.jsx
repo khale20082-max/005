@@ -168,6 +168,27 @@ const AdminPage = () => {
     }
   };
 
+  const handleAIAvatarUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploadingAvatar(true);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const response = await axios.post(`${API}/upload`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      setAiSettings({...aiSettings, avatar: response.data.file_url});
+      toast.success('تم رفع الصورة بنجاح - اضغط حفظ لتأكيد التغييرات');
+    } catch (error) {
+      toast.error('فشل رفع الصورة');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
   const fetchConversationMessages = async (convId) => {
     try {
       const response = await axios.get(`${API}/admin/conversations/${convId}/messages`);
