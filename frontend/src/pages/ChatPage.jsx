@@ -572,9 +572,17 @@ const ChatPage = () => {
               data-testid="ai-chat-conversation"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-                  <Bot className="w-5 h-5 text-white" />
-                </div>
+                {aiSettings.avatar ? (
+                  <img 
+                    src={`${process.env.REACT_APP_BACKEND_URL}${aiSettings.avatar}`}
+                    alt={aiSettings.name}
+                    className="w-10 h-10 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
+                    <Bot className="w-5 h-5 text-white" />
+                  </div>
+                )}
                 <div className="flex-1 min-w-0">
                   <p className="font-almarai font-medium">{aiSettings.name}</p>
                   <p className="text-sm text-muted-foreground truncate">
