@@ -395,6 +395,10 @@ const AdminPage = () => {
               <MessageCircle className="w-4 h-4 me-2" />
               المحادثات
             </TabsTrigger>
+            <TabsTrigger value="ai" data-testid="ai-tab">
+              <Bot className="w-4 h-4 me-2" />
+              المساعد الذكي
+            </TabsTrigger>
           </TabsList>
 
           {/* Users Tab */}
