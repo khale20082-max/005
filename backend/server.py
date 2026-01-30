@@ -794,6 +794,41 @@ async def admin_get_stats(is_admin: bool = Depends(verify_admin)):
         "friend_requests": request_count
     }
 
+# ==================== ADMIN AI SETTINGS ====================
+
+@api_router.get("/admin/ai/settings")
+async def admin_get_ai_settings(is_admin: bool = Depends(verify_admin)):
+    settings = await get_ai_settings()
+    return settings
+
+@api_router.put("/admin/ai/settings")
+async def admin_update_ai_settings(update_data: AISettingsUpdate, is_admin: bool = Depends(verify_admin)):
+    update_dict = {k: v for k, v in update_data.model_dump().items() if v is not None}
+    
+    if update_dict:
+        await db.ai_settings.update_one(
+            {"id": "main"},
+            {"$set": update_dict},
+            upsert=True
+        )
+    
+    return {"message": "تم تحديث إعدادات المساعد بنجاح"}
+
+@api_router.get("/admin/ai/conversations")
+async def admin_get_ai_conversations(is_admin: bool = Depends(verify_admin)):
+    conversations = await db.ai_conversations.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return conversations
+
+@api_router.delete("/admin/ai/conversations/{conv_id}")
+async def admin_delete_ai_conversation(conv_id: str, is_admin: bool = Depends(verify_admin)):
+    await db.ai_conversations.delete_one({"id": conv_id})
+    return {"message": "تم حذف المحادثة بنجاح"}
+
+@api_router.delete("/admin/ai/conversations")
+async def admin_clear_ai_conversations(is_admin: bool = Depends(verify_admin)):
+    await db.ai_conversations.delete_many({})
+    return {"message": "تم حذف جميع محادثات الذكاء الاصطناعي"}
+
 # Include the router
 app.include_router(api_router)
 
