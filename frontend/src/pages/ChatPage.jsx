@@ -65,6 +65,9 @@ const ChatPage = () => {
   const [aiMessage, setAIMessage] = useState('');
   const [aiResponse, setAIResponse] = useState('');
   const [aiLoading, setAILoading] = useState(false);
+  const [aiChatMessages, setAiChatMessages] = useState([]);
+  const [aiChatInput, setAiChatInput] = useState('');
+  const [aiChatLoading, setAiChatLoading] = useState(false);
   
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
