@@ -495,6 +495,33 @@ const ChatPage = () => {
         {/* Conversations List */}
         <ScrollArea className="flex-1">
           <div className="p-2 space-y-1">
+            {/* AI Chat Option */}
+            <div
+              onClick={() => {
+                setSelectedConv({ id: 'ai-chat', is_group: false, is_ai: true });
+                setMessages([]);
+              }}
+              className={`p-3 rounded-lg cursor-pointer transition-colors hover-lift ${
+                selectedConv?.id === 'ai-chat' 
+                  ? 'bg-primary/10 border border-primary/20' 
+                  : 'hover:bg-secondary'
+              }`}
+              data-testid="ai-chat-conversation"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
+                  <Bot className="w-5 h-5 text-white" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-almarai font-medium">المساعد الذكي</p>
+                  <p className="text-sm text-muted-foreground truncate">
+                    تحدث مع الذكاء الاصطناعي
+                  </p>
+                </div>
+                <Sparkles className="w-4 h-4 text-accent" />
+              </div>
+            </div>
+
             {filteredConversations.map((conv) => (
               <div
                 key={conv.id}
