@@ -639,6 +639,160 @@ const AdminPage = () => {
               </Card>
             </div>
           </TabsContent>
+
+          {/* AI Settings Tab */}
+          <TabsContent value="ai">
+            <div className="grid md:grid-cols-2 gap-6">
+              {/* AI Settings */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="font-tajawal flex items-center gap-2">
+                    <Sparkles className="w-5 h-5" />
+                    إعدادات المساعد الذكي
+                  </CardTitle>
+                  <CardDescription className="font-almarai">
+                    تحكم في اسم المساعد ورسالة الترحيب
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label className="font-almarai">اسم المساعد</Label>
+                    <Input
+                      value={aiSettings.name || ''}
+                      onChange={(e) => setAiSettings({...aiSettings, name: e.target.value})}
+                      placeholder="مساعد خلودة المز"
+                      data-testid="ai-name-input"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="font-almarai">العبارة تحت الاسم</Label>
+                    <Input
+                      value={aiSettings.subtitle || ''}
+                      onChange={(e) => setAiSettings({...aiSettings, subtitle: e.target.value})}
+                      placeholder="تحدث مع الذكاء الاصطناعي"
+                      data-testid="ai-subtitle-input"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="font-almarai">رسالة الترحيب</Label>
+                    <Input
+                      value={aiSettings.welcome_message || ''}
+                      onChange={(e) => setAiSettings({...aiSettings, welcome_message: e.target.value})}
+                      placeholder="معك مساعد خلودة المز"
+                      data-testid="ai-welcome-input"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="font-almarai">تعليمات المساعد (System Prompt)</Label>
+                    <Textarea
+                      value={aiSettings.system_prompt || ''}
+                      onChange={(e) => setAiSettings({...aiSettings, system_prompt: e.target.value})}
+                      placeholder="أنت مساعد ذكي ودود..."
+                      rows={5}
+                      data-testid="ai-prompt-input"
+                    />
+                  </div>
+                  <Button 
+                    className="w-full" 
+                    onClick={saveAISettings}
+                    disabled={savingAI}
+                    data-testid="save-ai-settings-btn"
+                  >
+                    <Save className="w-4 h-4 me-2" />
+                    {savingAI ? 'جاري الحفظ...' : 'حفظ الإعدادات'}
+                  </Button>
+                </CardContent>
+              </Card>
+
+              {/* AI Conversations */}
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="font-tajawal flex items-center gap-2">
+                        <MessageCircle className="w-5 h-5" />
+                        محادثات المستخدمين مع AI
+                      </CardTitle>
+                      <CardDescription className="font-almarai">
+                        عرض جميع محادثات المستخدمين مع المساعد الذكي
+                      </CardDescription>
+                    </div>
+                    {aiConversations.length > 0 && (
+                      <Button 
+                        variant="destructive" 
+                        size="sm"
+                        onClick={clearAllAIConversations}
+                      >
+                        <Trash2 className="w-4 h-4 me-1" />
+                        حذف الكل
+                      </Button>
+                    )}
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <ScrollArea className="h-96">
+                    {aiConversations.length > 0 ? (
+                      <div className="space-y-3">
+                        {aiConversations.map((conv) => (
+                          <div
+                            key={conv.id}
+                            className="p-4 rounded-lg bg-muted/50 group"
+                            data-testid={`ai-conv-${conv.id}`}
+                          >
+                            <div className="flex items-start justify-between mb-2">
+                              <div className="flex items-center gap-2">
+                                <Avatar className="w-8 h-8">
+                                  <AvatarFallback className="bg-primary/20 text-primary text-xs">
+                                    {conv.user_name?.charAt(0)}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <div>
+                                  <p className="font-almarai font-medium text-sm">{conv.user_name}</p>
+                                  <p className="text-xs text-muted-foreground">
+                                    {new Date(conv.created_at).toLocaleString('ar-SA')}
+                                  </p>
+                                </div>
+                              </div>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="opacity-0 group-hover:opacity-100 text-destructive h-8 w-8"
+                                onClick={() => deleteAIConversation(conv.id)}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </div>
+                            
+                            {/* User Message */}
+                            <div className="bg-primary/10 rounded-lg p-3 mb-2">
+                              <p className="text-xs text-primary font-medium mb-1">المستخدم:</p>
+                              <p className="font-almarai text-sm">{conv.user_message}</p>
+                            </div>
+                            
+                            {/* AI Response */}
+                            <div className="bg-secondary rounded-lg p-3">
+                              <p className="text-xs text-muted-foreground font-medium mb-1 flex items-center gap-1">
+                                <Bot className="w-3 h-3" />
+                                رد المساعد:
+                              </p>
+                              <p className="font-almarai text-sm">{conv.ai_response}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-center h-full text-muted-foreground py-8">
+                        <div className="text-center">
+                          <Bot className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                          <p className="font-almarai">لا توجد محادثات بعد</p>
+                        </div>
+                      </div>
+                    )}
+                  </ScrollArea>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
         </Tabs>
       </main>
 
