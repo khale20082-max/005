@@ -733,7 +733,15 @@ const AdminPage = () => {
                             variant="ghost"
                             size="sm"
                             className="text-destructive"
-                            onClick={() => setAiSettings({...aiSettings, avatar: ''})}
+                            onClick={async () => {
+                              try {
+                                await axios.put(`${API}/admin/ai/settings`, { avatar: '' });
+                                setAiSettings(prev => ({...prev, avatar: ''}));
+                                toast.success('تم إزالة الصورة');
+                              } catch (error) {
+                                toast.error('فشل إزالة الصورة');
+                              }
+                            }}
                           >
                             إزالة الصورة
                           </Button>
