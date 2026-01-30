@@ -631,9 +631,17 @@ const ChatPage = () => {
           <>
             {/* AI Chat Header */}
             <div className="p-4 border-b border-border bg-card flex items-center gap-3">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-                <Bot className="w-6 h-6 text-white" />
-              </div>
+              {aiSettings.avatar ? (
+                <img 
+                  src={`${process.env.REACT_APP_BACKEND_URL}${aiSettings.avatar}`}
+                  alt={aiSettings.name}
+                  className="w-12 h-12 rounded-full object-cover"
+                />
+              ) : (
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
+                  <Bot className="w-6 h-6 text-white" />
+                </div>
+              )}
               <div>
                 <h2 className="font-tajawal font-semibold">{aiSettings.name}</h2>
                 <p className="text-sm text-muted-foreground">{aiSettings.subtitle}</p>
@@ -646,9 +654,17 @@ const ChatPage = () => {
                 {/* Welcome Message */}
                 {aiChatMessages.length === 0 && (
                   <div className="text-center py-8">
-                    <div className="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mb-4">
-                      <Sparkles className="w-10 h-10 text-primary" />
-                    </div>
+                    {aiSettings.avatar ? (
+                      <img 
+                        src={`${process.env.REACT_APP_BACKEND_URL}${aiSettings.avatar}`}
+                        alt={aiSettings.name}
+                        className="w-20 h-20 mx-auto rounded-full object-cover mb-4"
+                      />
+                    ) : (
+                      <div className="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mb-4">
+                        <Sparkles className="w-10 h-10 text-primary" />
+                      </div>
+                    )}
                     <h3 className="text-xl font-tajawal font-semibold mb-2">{aiSettings.welcome_message}</h3>
                     <p className="text-muted-foreground max-w-md mx-auto font-almarai">
                       يمكنني مساعدتك في المحادثات، اقتراح ردود، الإجابة على أسئلتك، أو مجرد الدردشة معك. جرب أن تسألني أي شيء!
