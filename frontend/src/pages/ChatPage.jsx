@@ -640,7 +640,7 @@ const ChatPage = () => {
                     <div className="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mb-4">
                       <Sparkles className="w-10 h-10 text-primary" />
                     </div>
-                    <h3 className="text-xl font-tajawal font-semibold mb-2">مرحباً! أنا المساعد الذكي</h3>
+                    <h3 className="text-xl font-tajawal font-semibold mb-2">{aiSettings.welcome_message}</h3>
                     <p className="text-muted-foreground max-w-md mx-auto font-almarai">
                       يمكنني مساعدتك في المحادثات، اقتراح ردود، الإجابة على أسئلتك، أو مجرد الدردشة معك. جرب أن تسألني أي شيء!
                     </p>
@@ -685,7 +685,7 @@ const ChatPage = () => {
                       {msg.sender === 'ai' && (
                         <div className="flex items-center gap-2 mb-2 text-primary">
                           <Bot className="w-4 h-4" />
-                          <span className="text-xs font-medium">المساعد الذكي</span>
+                          <span className="text-xs font-medium">{aiSettings.name}</span>
                         </div>
                       )}
                       <p className="font-almarai whitespace-pre-wrap">{msg.content}</p>
