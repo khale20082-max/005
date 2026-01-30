@@ -738,6 +738,21 @@ async def admin_get_users(is_admin: bool = Depends(verify_admin)):
     users = await db.users.find({}, {"_id": 0, "password": 0}).to_list(100)
     return users
 
+@api_router.post("/admin/upload")
+async def admin_upload_file(
+    file: UploadFile = File(...),
+    is_admin: bool = Depends(verify_admin)
+):
+    ext = file.filename.split(".")[-1] if "." in file.filename else ""
+    filename = f"{uuid.uuid4()}.{ext}"
+    filepath = UPLOAD_DIR / filename
+    
+    with open(filepath, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+    
+    file_url = f"/api/uploads/{filename}"
+    return {"file_url": file_url, "filename": filename}
+
 @api_router.put("/admin/users/{user_id}")
 async def admin_update_user(user_id: str, update_data: dict, is_admin: bool = Depends(verify_admin)):
     allowed_fields = ["name", "email", "bio", "is_active"]
