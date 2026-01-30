@@ -177,7 +177,7 @@ const AdminPage = () => {
     formData.append('file', file);
 
     try {
-      const response = await axios.post(`${API}/upload`, formData, {
+      const response = await axios.post(`${API}/admin/upload`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       setAiSettings({...aiSettings, avatar: response.data.file_url});
