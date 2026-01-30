@@ -774,19 +774,29 @@ const ChatPage = () => {
             {/* Chat Header */}
             <div className="p-4 border-b border-border bg-card flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <Avatar>
-                  <AvatarImage src={getConvAvatar(selectedConv) ? `${process.env.REACT_APP_BACKEND_URL}${getConvAvatar(selectedConv)}` : ''} />
-                  <AvatarFallback className="bg-primary/20 text-primary">
-                    {selectedConv.is_group ? <Users className="w-4 h-4" /> : getConvName(selectedConv)?.charAt(0)}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <h2 className="font-tajawal font-semibold">{getConvName(selectedConv)}</h2>
-                  {selectedConv.is_group && (
-                    <p className="text-sm text-muted-foreground">
-                      {selectedConv.participants?.length} أعضاء
-                    </p>
-                  )}
+                <div 
+                  className={`flex items-center gap-3 ${!selectedConv.is_group ? 'cursor-pointer' : ''}`}
+                  onClick={() => {
+                    if (!selectedConv.is_group) {
+                      const other = selectedConv.participants?.find(p => p.id !== user?.id);
+                      if (other) setShowUserProfile(other);
+                    }
+                  }}
+                >
+                  <Avatar>
+                    <AvatarImage src={getConvAvatar(selectedConv) ? `${process.env.REACT_APP_BACKEND_URL}${getConvAvatar(selectedConv)}` : ''} />
+                    <AvatarFallback className="bg-primary/20 text-primary">
+                      {selectedConv.is_group ? <Users className="w-4 h-4" /> : getConvName(selectedConv)?.charAt(0)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <h2 className="font-tajawal font-semibold">{getConvName(selectedConv)}</h2>
+                    {selectedConv.is_group && (
+                      <p className="text-sm text-muted-foreground">
+                        {selectedConv.participants?.length} أعضاء
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
               {/* AI Assistant Button */}
