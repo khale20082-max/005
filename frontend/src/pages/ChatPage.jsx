@@ -842,7 +842,8 @@ const ChatPage = () => {
                             <img
                               src={`${process.env.REACT_APP_BACKEND_URL}${msg.file_url}`}
                               alt="صورة"
-                              className="max-w-full rounded-lg"
+                              className="max-w-full rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
+                              onClick={() => setShowImageModal(`${process.env.REACT_APP_BACKEND_URL}${msg.file_url}`)}
                             />
                           )}
                           {msg.message_type === 'voice' && (
