@@ -1,0 +1,158 @@
+{
+  "design_system": {
+    "identity": {
+      "name": "Sakina (سكينة)",
+      "vibe": "Calm, Secure, Connected",
+      "archetype": "Soft Utility",
+      "direction": "RTL (Right-to-Left)"
+    },
+    "typography": {
+      "primary_font": "Tajawal",
+      "secondary_font": "Almarai",
+      "usage": {
+        "headings": "font-tajawal font-bold tracking-tight",
+        "body": "font-almarai font-normal leading-relaxed",
+        "ui_elements": "font-almarai font-medium"
+      },
+      "scale": {
+        "h1": "text-4xl md:text-5xl",
+        "h2": "text-3xl md:text-4xl",
+        "h3": "text-2xl",
+        "body": "text-base",
+        "caption": "text-sm text-muted-foreground"
+      }
+    },
+    "colors": {
+      "palette": {
+        "primary": {
+          "DEFAULT": "#4A7C59",
+          "foreground": "#FFFFFF",
+          "hover": "#3A6346",
+          "description": "Muted Sage Green - Trust & Calm"
+        },
+        "secondary": {
+          "DEFAULT": "#F0F4F8",
+          "foreground": "#334155",
+          "description": "Soft Blue Grey - Backgrounds"
+        },
+        "accent": {
+          "DEFAULT": "#E07A5F",
+          "foreground": "#FFFFFF",
+          "description": "Warm Terracotta - Notifications (Softened)"
+        },
+        "background": "#FAFAF9",
+        "surface": "#FFFFFF",
+        "text": {
+          "primary": "#1E293B",
+          "secondary": "#64748B"
+        }
+      },
+      "gradients": {
+        "subtle": "bg-gradient-to-br from-slate-50 to-slate-100",
+        "primary_soft": "bg-gradient-to-br from-[#4A7C59] to-[#6B9C7A]"
+      }
+    },
+    "layout": {
+      "rtl_strategy": {
+        "global": "dir='rtl'",
+        "css_rules": [
+          "Use logical properties: ms-* (margin-start), me-* (margin-end), ps-*, pe-*",
+          "Avoid left/right specific classes unless absolutely necessary",
+          "Flip directional icons (arrows, chevrons) using 'rtl:rotate-180'"
+        ]
+      },
+      "spacing": {
+        "container_padding": "p-4 md:p-8",
+        "section_gap": "gap-6 md:gap-8",
+        "chat_bubble_padding": "px-4 py-3"
+      },
+      "radius": {
+        "default": "rounded-xl",
+        "chat_bubble": "rounded-2xl rounded-tr-sm (sender) / rounded-tl-sm (receiver)",
+        "button": "rounded-full"
+      }
+    },
+    "components": {
+      "buttons": {
+        "primary": "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm hover:shadow-md transition-all duration-300 rounded-full px-6",
+        "ghost": "hover:bg-secondary/50 text-foreground rounded-full"
+      },
+      "cards": {
+        "base": "bg-white border border-slate-100 shadow-sm hover:shadow-md transition-all duration-300 rounded-xl",
+        "chat_item": "hover:bg-slate-50 transition-colors cursor-pointer p-3 rounded-lg"
+      },
+      "inputs": {
+        "default": "bg-slate-50 border-slate-200 focus:ring-2 focus:ring-primary/20 focus:border-primary rounded-lg"
+      },
+      "chat_bubbles": {
+        "sent": "bg-primary text-white rounded-2xl rounded-tl-2xl rounded-tr-sm",
+        "received": "bg-slate-100 text-slate-800 rounded-2xl rounded-tr-2xl rounded-tl-sm"
+      }
+    },
+    "visual_enhancers": {
+      "glassmorphism": "backdrop-blur-md bg-white/70 border-b border-white/20",
+      "shadows": {
+        "soft": "shadow-[0_4px_20px_-2px_rgba(0,0,0,0.05)]",
+        "float": "shadow-[0_8px_30px_rgba(0,0,0,0.08)]"
+      },
+      "animations": {
+        "hover_lift": "hover:-translate-y-1 transition-transform duration-300",
+        "fade_in": "animate-in fade-in duration-500"
+      }
+    },
+    "assets": {
+      "images": {
+        "login_background": {
+          "url": "https://images.unsplash.com/photo-1762652345565-e38e420b6f30?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxNzV8MHwxfHNlYXJjaHwyfHxhYnN0cmFjdCUyMHNvZnQlMjBwYXN0ZWwlMjBnZW9tZXRyaWMlMjBiYWNrZ3JvdW5kfGVufDB8fHx8MTc2OTc4NTY0MHww&ixlib=rb-4.1.0&q=85",
+          "alt": "Soft pastel geometric spheres",
+          "usage": "Login/Signup page background with overlay"
+        },
+        "chat_background_pattern": {
+          "url": "https://images.unsplash.com/photo-1761888857629-aa3f306f6bee?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxNzV8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMHNvZnQlMjBwYXN0ZWwlMjBnZW9tZXRyaWMlMjBiYWNrZ3JvdW5kfGVufDB8fHx8MTc2OTc4NTY0MHww&ixlib=rb-4.1.0&q=85",
+          "alt": "Abstract soft pink waves",
+          "usage": "Subtle background for chat area (low opacity)"
+        },
+        "avatars": [
+          {
+            "url": "https://images.unsplash.com/photo-1762066436595-67edb4610539?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2MTJ8MHwxfHNlYXJjaHwxfHxtaWRkbGUlMjBlYXN0ZXJuJTIwcHJvZmVzc2lvbmFsJTIwcG9ydHJhaXRzJTIwc21pbGluZ3xlbnwwfHx8fDE3Njk3ODU2Mzh8MA&ixlib=rb-4.1.0&q=85",
+            "alt": "User Avatar 1"
+          },
+          {
+            "url": "https://images.unsplash.com/photo-1765833468912-56ca0afa0c83?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2MTJ8MHwxfHNlYXJjaHwzfHxtaWRkbGUlMjBlYXN0ZXJuJTIwcHJvZmVzc2lvbmFsJTIwcG9ydHJhaXRzJTIwc21pbGluZ3xlbnwwfHx8fDE3Njk3ODU2Mzh8MA&ixlib=rb-4.1.0&q=85",
+            "alt": "User Avatar 2"
+          },
+          {
+            "url": "https://images.unsplash.com/photo-1758874574397-e56dfcfc116d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2MTJ8MHwxfHNlYXJjaHw0fHxtaWRkbGUlMjBlYXN0ZXJuJTIwcHJvZmVzc2lvbmFsJTIwcG9ydHJhaXRzJTIwc21pbGluZ3xlbnwwfHx8fDE3Njk3ODU2Mzh8MA&ixlib=rb-4.1.0&q=85",
+            "alt": "User Avatar 3"
+          }
+        ]
+      },
+      "icons": {
+        "library": "lucide-react",
+        "style": "Stroke width 1.5px for elegance",
+        "rtl_flip": ["ArrowRight", "ArrowLeft", "ChevronRight", "ChevronLeft", "Send", "LogOut"]
+      }
+    },
+    "instructions_to_main_agent": {
+      "setup": [
+        "Install fonts: 'Tajawal' and 'Almarai' from Google Fonts.",
+        "Configure Tailwind theme to use the 'Soft Utility' palette.",
+        "Set 'dir=rtl' on the root HTML element.",
+        "Ensure all flex containers use 'flex-row' (which automatically reverses in RTL) or explicit logical properties."
+      ],
+      "critical_rules": [
+        "DO NOT use 'text-align: left' or 'text-align: right'. Use 'text-start' and 'text-end'.",
+        "DO NOT use 'ml-*' or 'mr-*'. Use 'ms-*' (margin-start) and 'me-*' (margin-end).",
+        "Ensure the chat input is strictly LTR for typing but aligned RTL for the container.",
+        "Test all layouts with Arabic text to ensure line-heights are sufficient (Arabic needs more vertical space)."
+      ],
+      "universal_guidelines": [
+        "Avoid generic centered layouts. Use asymmetry.",
+        "Use 2-3x more spacing than typical designs.",
+        "Every interaction needs micro-animations.",
+        "Use 'sonner' for toasts.",
+        "All interactive elements MUST include 'data-testid'."
+      ]
+    }
+  }
+}
