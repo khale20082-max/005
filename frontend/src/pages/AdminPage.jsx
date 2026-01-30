@@ -679,6 +679,54 @@ const AdminPage = () => {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                  {/* AI Avatar */}
+                  <div className="space-y-2">
+                    <Label className="font-almarai">صورة المساعد</Label>
+                    <div className="flex items-center gap-4">
+                      <div className="relative">
+                        {aiSettings.avatar ? (
+                          <img 
+                            src={`${process.env.REACT_APP_BACKEND_URL}${aiSettings.avatar}`}
+                            alt="صورة المساعد"
+                            className="w-20 h-20 rounded-full object-cover border-2 border-primary/20"
+                          />
+                        ) : (
+                          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
+                            <Bot className="w-10 h-10 text-white" />
+                          </div>
+                        )}
+                        <input
+                          type="file"
+                          ref={aiAvatarInputRef}
+                          className="hidden"
+                          accept="image/*"
+                          onChange={handleAIAvatarUpload}
+                        />
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => aiAvatarInputRef.current?.click()}
+                          disabled={uploadingAvatar}
+                          data-testid="upload-ai-avatar-btn"
+                        >
+                          {uploadingAvatar ? 'جاري الرفع...' : 'تغيير الصورة'}
+                        </Button>
+                        {aiSettings.avatar && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-destructive"
+                            onClick={() => setAiSettings({...aiSettings, avatar: ''})}
+                          >
+                            إزالة الصورة
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
                   <div className="space-y-2">
                     <Label className="font-almarai">اسم المساعد</Label>
                     <Input
@@ -727,6 +775,7 @@ const AdminPage = () => {
                   </Button>
                 </CardContent>
               </Card>
+
 
               {/* AI Conversations */}
               <Card>
