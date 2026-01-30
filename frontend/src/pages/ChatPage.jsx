@@ -626,8 +626,8 @@ const ChatPage = () => {
                 <Bot className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h2 className="font-tajawal font-semibold">المساعد الذكي</h2>
-                <p className="text-sm text-muted-foreground">مدعوم بـ GPT-5.2</p>
+                <h2 className="font-tajawal font-semibold">{aiSettings.name}</h2>
+                <p className="text-sm text-muted-foreground">{aiSettings.subtitle}</p>
               </div>
             </div>
 
