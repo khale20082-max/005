@@ -575,9 +575,9 @@ const ChatPage = () => {
                   <Bot className="w-5 h-5 text-white" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-almarai font-medium">المساعد الذكي</p>
+                  <p className="font-almarai font-medium">{aiSettings.name}</p>
                   <p className="text-sm text-muted-foreground truncate">
-                    تحدث مع الذكاء الاصطناعي
+                    {aiSettings.subtitle}
                   </p>
                 </div>
                 <Sparkles className="w-4 h-4 text-accent" />
