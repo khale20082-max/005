@@ -314,6 +314,47 @@ const ChatPage = () => {
     }
   };
 
+  // Send message to AI Chat
+  const sendAIChatMessage = async (e) => {
+    e.preventDefault();
+    if (!aiChatInput.trim()) return;
+    
+    const userMsg = {
+      id: Date.now(),
+      content: aiChatInput,
+      sender: 'user',
+      timestamp: new Date().toISOString()
+    };
+    
+    setAiChatMessages(prev => [...prev, userMsg]);
+    setAiChatInput('');
+    setAiChatLoading(true);
+    
+    try {
+      const response = await axios.post(`${API}/ai/chat`, {
+        message: aiChatInput,
+        conversation_context: aiChatMessages.slice(-10).map(m => ({
+          content: m.content,
+          sender_name: m.sender === 'user' ? user?.name : 'المساعد',
+          is_mine: m.sender === 'user'
+        }))
+      });
+      
+      const aiMsg = {
+        id: Date.now() + 1,
+        content: response.data.response,
+        sender: 'ai',
+        timestamp: new Date().toISOString()
+      };
+      
+      setAiChatMessages(prev => [...prev, aiMsg]);
+    } catch (error) {
+      toast.error('فشل الاتصال بالمساعد الذكي');
+    } finally {
+      setAiChatLoading(false);
+    }
+  };
+
   // Delete message
   const deleteMessage = async (msgId) => {
     try {
