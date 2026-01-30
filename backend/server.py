@@ -550,6 +550,72 @@ async def delete_message(msg_id: str, current_user: dict = Depends(get_current_u
 
 # ==================== AI ASSISTANT ROUTES ====================
 
+# Default AI Settings
+DEFAULT_AI_SETTINGS = {
+    "name": "مساعد خلودة المز",
+    "subtitle": "تحدث مع الذكاء الاصطناعي",
+    "welcome_message": "معك مساعد خلودة المز",
+    "system_prompt": """أنت مساعد ذكي ودود اسمك "مساعد خلودة المز". 
+تساعد المستخدمين في:
+- الإجابة على أسئلتهم
+- المساعدة في صياغة الرسائل
+- تقديم نصائح للتواصل الفعال
+- المحادثة الودية والممتعة
+- سرد النكت والقصص
+ابدأ كل محادثة جديدة بقول: "معك مساعد خلودة المز"
+رد دائماً بالعربية وبأسلوب لطيف وودود."""
+}
+
+async def get_ai_settings():
+    settings = await db.ai_settings.find_one({"id": "main"}, {"_id": 0})
+    if not settings:
+        settings = {**DEFAULT_AI_SETTINGS, "id": "main"}
+        await db.ai_settings.insert_one(settings)
+    return settings
+
+@api_router.get("/ai/settings")
+async def get_ai_settings_api(current_user: dict = Depends(get_current_user)):
+    settings = await get_ai_settings()
+    return settings
+
+@api_router.post("/ai/chat")
+async def chat_with_ai(request_data: AIAssistantRequest, current_user: dict = Depends(get_current_user)):
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(status_code=500, detail="مفتاح الذكاء الاصطناعي غير متوفر")
+    
+    try:
+        from emergentintegrations.llm.chat import LlmChat, UserMessage
+        
+        # Get AI settings
+        settings = await get_ai_settings()
+        
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"ai-chat-{current_user['id']}",
+            system_message=settings.get("system_prompt", DEFAULT_AI_SETTINGS["system_prompt"])
+        ).with_model("openai", "gpt-5.2")
+        
+        user_message = UserMessage(text=request_data.message)
+        response = await chat.send_message(user_message)
+        
+        # Save conversation to database
+        ai_msg_id = str(uuid.uuid4())
+        ai_conversation = {
+            "id": ai_msg_id,
+            "user_id": current_user["id"],
+            "user_name": current_user["name"],
+            "user_message": request_data.message,
+            "ai_response": response,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.ai_conversations.insert_one(ai_conversation)
+        
+        return {"response": response, "success": True}
+    
+    except Exception as e:
+        logging.error(f"AI Chat Error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"خطأ في المحادثة: {str(e)}")
+
 @api_router.post("/ai/suggest")
 async def get_ai_suggestion(request_data: AIAssistantRequest, current_user: dict = Depends(get_current_user)):
     if not EMERGENT_LLM_KEY:
@@ -558,10 +624,9 @@ async def get_ai_suggestion(request_data: AIAssistantRequest, current_user: dict
     try:
         from emergentintegrations.llm.chat import LlmChat, UserMessage
         
-        # Build context from conversation
         context_text = ""
         if request_data.conversation_context:
-            for msg in request_data.conversation_context[-10:]:  # Last 10 messages
+            for msg in request_data.conversation_context[-10:]:
                 sender = "أنت" if msg.get("is_mine") else msg.get("sender_name", "الآخر")
                 context_text += f"{sender}: {msg.get('content', '')}\n"
         
@@ -593,37 +658,6 @@ async def get_ai_suggestion(request_data: AIAssistantRequest, current_user: dict
     except Exception as e:
         logging.error(f"AI Assistant Error: {str(e)}")
         raise HTTPException(status_code=500, detail=f"خطأ في المساعد الذكي: {str(e)}")
-
-@api_router.post("/ai/chat")
-async def chat_with_ai(request_data: AIAssistantRequest, current_user: dict = Depends(get_current_user)):
-    if not EMERGENT_LLM_KEY:
-        raise HTTPException(status_code=500, detail="مفتاح الذكاء الاصطناعي غير متوفر")
-    
-    try:
-        from emergentintegrations.llm.chat import LlmChat, UserMessage
-        
-        system_message = """أنت مساعد ذكي ودود في تطبيق محادثات عربي اسمه "تواصل". 
-تساعد المستخدمين في:
-- الإجابة على أسئلتهم
-- المساعدة في صياغة الرسائل
-- تقديم نصائح للتواصل الفعال
-- المحادثة الودية
-رد دائماً بالعربية وبأسلوب لطيف ومختصر."""
-        
-        chat = LlmChat(
-            api_key=EMERGENT_LLM_KEY,
-            session_id=f"ai-chat-{current_user['id']}",
-            system_message=system_message
-        ).with_model("openai", "gpt-5.2")
-        
-        user_message = UserMessage(text=request_data.message)
-        response = await chat.send_message(user_message)
-        
-        return {"response": response, "success": True}
-    
-    except Exception as e:
-        logging.error(f"AI Chat Error: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"خطأ في المحادثة: {str(e)}")
 
 # ==================== FILE UPLOAD ROUTES ====================
 
