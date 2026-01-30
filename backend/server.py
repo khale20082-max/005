@@ -210,6 +210,10 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
 
 @api_router.post("/auth/register")
 async def register(user_data: UserCreate):
+    # Check for banned names
+    if is_name_banned(user_data.name):
+        raise HTTPException(status_code=400, detail="هذا الاسم غير مسموح به")
+    
     existing = await db.users.find_one({"email": user_data.email})
     if existing:
         raise HTTPException(status_code=400, detail="البريد الإلكتروني مسجل مسبقاً")
