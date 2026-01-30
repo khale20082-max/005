@@ -717,6 +717,87 @@ async def upload_file(
     file_url = f"/api/uploads/{filename}"
     return {"file_url": file_url, "filename": filename}
 
+# ==================== POSTS ROUTES ====================
+
+@api_router.post("/posts", response_model=PostResponse)
+async def create_post(post_data: PostCreate, current_user: dict = Depends(get_current_user)):
+    if not post_data.content.strip():
+        raise HTTPException(status_code=400, detail="محتوى المنشور مطلوب")
+    
+    post_id = str(uuid.uuid4())
+    post = {
+        "id": post_id,
+        "user_id": current_user["id"],
+        "user_name": current_user["name"],
+        "user_avatar": current_user.get("avatar", ""),
+        "content": post_data.content,
+        "image_url": post_data.image_url,
+        "likes": 0,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": None
+    }
+    
+    await db.posts.insert_one(post)
+    return {k: v for k, v in post.items() if k != "_id"}
+
+@api_router.get("/posts", response_model=List[PostResponse])
+async def get_all_posts(limit: int = 50, current_user: dict = Depends(get_current_user)):
+    """Get all posts (Public Feed)"""
+    posts = await db.posts.find({}, {"_id": 0}).sort("created_at", -1).to_list(limit)
+    return posts
+
+@api_router.get("/posts/user/{user_id}", response_model=List[PostResponse])
+async def get_user_posts(user_id: str, current_user: dict = Depends(get_current_user)):
+    """Get posts by specific user"""
+    posts = await db.posts.find({"user_id": user_id}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return posts
+
+@api_router.get("/posts/{post_id}", response_model=PostResponse)
+async def get_post(post_id: str, current_user: dict = Depends(get_current_user)):
+    post = await db.posts.find_one({"id": post_id}, {"_id": 0})
+    if not post:
+        raise HTTPException(status_code=404, detail="المنشور غير موجود")
+    return post
+
+@api_router.put("/posts/{post_id}", response_model=PostResponse)
+async def update_post(post_id: str, update_data: PostUpdate, current_user: dict = Depends(get_current_user)):
+    post = await db.posts.find_one({"id": post_id})
+    if not post:
+        raise HTTPException(status_code=404, detail="المنشور غير موجود")
+    
+    if post["user_id"] != current_user["id"]:
+        raise HTTPException(status_code=403, detail="غير مصرح لك بتعديل هذا المنشور")
+    
+    update_dict = {k: v for k, v in update_data.model_dump().items() if v is not None}
+    update_dict["updated_at"] = datetime.now(timezone.utc).isoformat()
+    
+    await db.posts.update_one({"id": post_id}, {"$set": update_dict})
+    
+    updated_post = await db.posts.find_one({"id": post_id}, {"_id": 0})
+    return updated_post
+
+@api_router.delete("/posts/{post_id}")
+async def delete_post(post_id: str, current_user: dict = Depends(get_current_user)):
+    post = await db.posts.find_one({"id": post_id})
+    if not post:
+        raise HTTPException(status_code=404, detail="المنشور غير موجود")
+    
+    # Only owner can delete their post
+    if post["user_id"] != current_user["id"]:
+        raise HTTPException(status_code=403, detail="يمكنك حذف منشوراتك فقط")
+    
+    await db.posts.delete_one({"id": post_id})
+    return {"message": "تم حذف المنشور بنجاح"}
+
+@api_router.post("/posts/{post_id}/like")
+async def like_post(post_id: str, current_user: dict = Depends(get_current_user)):
+    post = await db.posts.find_one({"id": post_id})
+    if not post:
+        raise HTTPException(status_code=404, detail="المنشور غير موجود")
+    
+    await db.posts.update_one({"id": post_id}, {"$inc": {"likes": 1}})
+    return {"message": "تم الإعجاب بالمنشور"}
+
 # ==================== SEARCH ROUTES ====================
 
 @api_router.get("/search/users")
