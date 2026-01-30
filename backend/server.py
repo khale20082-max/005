@@ -922,14 +922,28 @@ async def admin_get_stats(is_admin: bool = Depends(verify_admin)):
     message_count = await db.messages.count_documents({})
     group_count = await db.conversations.count_documents({"is_group": True})
     request_count = await db.friend_requests.count_documents({})
+    post_count = await db.posts.count_documents({})
     
     return {
         "users": user_count,
         "conversations": conversation_count,
         "messages": message_count,
         "groups": group_count,
-        "friend_requests": request_count
+        "friend_requests": request_count,
+        "posts": post_count
     }
+
+# ==================== ADMIN POSTS ====================
+
+@api_router.get("/admin/posts")
+async def admin_get_posts(is_admin: bool = Depends(verify_admin)):
+    posts = await db.posts.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return posts
+
+@api_router.delete("/admin/posts/{post_id}")
+async def admin_delete_post(post_id: str, is_admin: bool = Depends(verify_admin)):
+    await db.posts.delete_one({"id": post_id})
+    return {"message": "تم حذف المنشور بنجاح"}
 
 # ==================== ADMIN AI SETTINGS ====================
 
