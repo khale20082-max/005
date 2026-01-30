@@ -1216,6 +1216,77 @@ const ChatPage = () => {
         </div>
       )}
 
+      {/* Image Viewer Modal */}
+      {showImageModal && (
+        <div 
+          className="fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4"
+          onClick={() => setShowImageModal(null)}
+        >
+          <Button
+            variant="ghost"
+            size="icon"
+            className="absolute top-4 right-4 text-white hover:bg-white/20"
+            onClick={() => setShowImageModal(null)}
+          >
+            <X className="w-6 h-6" />
+          </Button>
+          <img
+            src={showImageModal}
+            alt="عرض الصورة"
+            className="max-w-full max-h-full object-contain rounded-lg"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
+
+      {/* User Profile Modal */}
+      {showUserProfile && (
+        <div 
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          onClick={() => setShowUserProfile(null)}
+        >
+          <div 
+            className="bg-card rounded-xl p-6 w-full max-w-md animate-slide-up"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-tajawal font-semibold">الملف الشخصي</h2>
+              <Button variant="ghost" size="icon" onClick={() => setShowUserProfile(null)}>
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+            
+            <div className="text-center mb-6">
+              <Avatar className="w-24 h-24 mx-auto mb-4">
+                <AvatarImage src={showUserProfile.avatar ? `${process.env.REACT_APP_BACKEND_URL}${showUserProfile.avatar}` : ''} />
+                <AvatarFallback className="bg-primary text-primary-foreground text-3xl">
+                  {showUserProfile.name?.charAt(0)}
+                </AvatarFallback>
+              </Avatar>
+              <h3 className="text-xl font-tajawal font-bold">{showUserProfile.name}</h3>
+              {showUserProfile.bio && (
+                <p className="text-muted-foreground mt-2 font-almarai">{showUserProfile.bio}</p>
+              )}
+            </div>
+
+            <div className="space-y-3">
+              {showUserProfile.privacy_settings?.show_email && showUserProfile.email && (
+                <div className="flex items-center gap-3 p-3 rounded-lg bg-secondary/50">
+                  <Mail className="w-5 h-5 text-muted-foreground" />
+                  <span className="font-almarai" dir="ltr">{showUserProfile.email}</span>
+                </div>
+              )}
+              {showUserProfile.privacy_settings?.show_phone && showUserProfile.phone && (
+                <div className="flex items-center gap-3 p-3 rounded-lg bg-secondary/50">
+                  <Phone className="w-5 h-5 text-muted-foreground" />
+                  <span className="font-almarai" dir="ltr">{showUserProfile.phone}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Hidden audio element */}
       <audio ref={audioRef} onEnded={() => setPlayingAudio(null)} />
     </div>
