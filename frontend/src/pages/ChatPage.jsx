@@ -373,8 +373,8 @@ const ChatPage = () => {
     }
   };
 
-  // Use AI suggestion
-  const useAISuggestion = (text) => {
+  // Use AI suggestion - renamed to avoid hook naming conflict
+  const applyAISuggestion = (text) => {
     setNewMessage(text);
     setShowAIModal(false);
     setAIResponse('');
@@ -955,7 +955,7 @@ const ChatPage = () => {
                     size="sm"
                     variant="outline"
                     className="mt-3"
-                    onClick={() => useAISuggestion(aiResponse)}
+                    onClick={() => applyAISuggestion(aiResponse)}
                     data-testid="use-ai-suggestion-btn"
                   >
                     استخدم هذا الرد
