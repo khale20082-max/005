@@ -128,7 +128,15 @@ const AdminPage = () => {
       setStats(statsRes.data);
       setUsers(usersRes.data);
       setConversations(convsRes.data);
-      setAiSettings(aiSettingsRes.data);
+      // Merge with default values to ensure avatar field exists
+      setAiSettings({
+        name: '',
+        subtitle: '',
+        welcome_message: '',
+        system_prompt: '',
+        avatar: '',
+        ...aiSettingsRes.data
+      });
       setAiConversations(aiConvsRes.data);
     } catch (error) {
       console.error('Error fetching data:', error);
