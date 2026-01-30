@@ -599,7 +599,130 @@ const ChatPage = () => {
 
       {/* Chat Area */}
       <div className="flex-1 flex flex-col">
-        {selectedConv ? (
+        {selectedConv?.is_ai ? (
+          /* AI Chat Interface */
+          <>
+            {/* AI Chat Header */}
+            <div className="p-4 border-b border-border bg-card flex items-center gap-3">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
+                <Bot className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h2 className="font-tajawal font-semibold">المساعد الذكي</h2>
+                <p className="text-sm text-muted-foreground">مدعوم بـ GPT-5.2</p>
+              </div>
+            </div>
+
+            {/* AI Messages */}
+            <ScrollArea className="flex-1 p-4">
+              <div className="space-y-4">
+                {/* Welcome Message */}
+                {aiChatMessages.length === 0 && (
+                  <div className="text-center py-8">
+                    <div className="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mb-4">
+                      <Sparkles className="w-10 h-10 text-primary" />
+                    </div>
+                    <h3 className="text-xl font-tajawal font-semibold mb-2">مرحباً! أنا المساعد الذكي</h3>
+                    <p className="text-muted-foreground max-w-md mx-auto font-almarai">
+                      يمكنني مساعدتك في المحادثات، اقتراح ردود، الإجابة على أسئلتك، أو مجرد الدردشة معك. جرب أن تسألني أي شيء!
+                    </p>
+                    <div className="flex flex-wrap justify-center gap-2 mt-4">
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => setAiChatInput('أخبرني نكتة')}
+                      >
+                        أخبرني نكتة 😄
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => setAiChatInput('ما هي أفضل طريقة لبدء محادثة؟')}
+                      >
+                        نصائح للمحادثة 💬
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => setAiChatInput('أريد أن أتعلم شيئاً جديداً')}
+                      >
+                        علمني شيئاً 📚
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {aiChatMessages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`flex ${msg.sender === 'user' ? 'justify-start' : 'justify-end'}`}
+                  >
+                    <div
+                      className={`max-w-[70%] ${
+                        msg.sender === 'user'
+                          ? 'chat-bubble-sent'
+                          : 'bg-gradient-to-br from-primary/10 to-accent/10 text-foreground rounded-2xl rounded-tr-sm'
+                      } px-4 py-3 animate-fade-in`}
+                    >
+                      {msg.sender === 'ai' && (
+                        <div className="flex items-center gap-2 mb-2 text-primary">
+                          <Bot className="w-4 h-4" />
+                          <span className="text-xs font-medium">المساعد الذكي</span>
+                        </div>
+                      )}
+                      <p className="font-almarai whitespace-pre-wrap">{msg.content}</p>
+                      <span className="text-[10px] opacity-60 mt-1 block">
+                        {new Date(msg.timestamp).toLocaleTimeString('ar-SA', {
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+
+                {aiChatLoading && (
+                  <div className="flex justify-end">
+                    <div className="bg-gradient-to-br from-primary/10 to-accent/10 rounded-2xl rounded-tr-sm px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <div className="animate-pulse flex gap-1">
+                          <div className="w-2 h-2 bg-primary rounded-full"></div>
+                          <div className="w-2 h-2 bg-primary rounded-full animation-delay-200"></div>
+                          <div className="w-2 h-2 bg-primary rounded-full animation-delay-400"></div>
+                        </div>
+                        <span className="text-sm text-muted-foreground">يكتب...</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                <div ref={messagesEndRef} />
+              </div>
+            </ScrollArea>
+
+            {/* AI Chat Input */}
+            <div className="p-4 border-t border-border bg-card">
+              <form onSubmit={sendAIChatMessage} className="flex items-center gap-2">
+                <Input
+                  placeholder="اكتب رسالتك للمساعد الذكي..."
+                  className="flex-1"
+                  value={aiChatInput}
+                  onChange={(e) => setAiChatInput(e.target.value)}
+                  disabled={aiChatLoading}
+                  data-testid="ai-chat-input"
+                />
+                <Button 
+                  type="submit" 
+                  size="icon" 
+                  className="rounded-full bg-gradient-to-br from-primary to-accent hover:opacity-90" 
+                  disabled={aiChatLoading || !aiChatInput.trim()}
+                  data-testid="ai-chat-send-btn"
+                >
+                  <Send className="w-5 h-5 rtl-flip" />
+                </Button>
+              </form>
+            </div>
+          </>
+        ) : selectedConv ? (
           <>
             {/* Chat Header */}
             <div className="p-4 border-b border-border bg-card flex items-center justify-between">
@@ -628,7 +751,7 @@ const ChatPage = () => {
                 data-testid="ai-assistant-btn"
               >
                 <Bot className="w-4 h-4" />
-                المساعد الذكي
+                اقتراحات ذكية
               </Button>
             </div>
 
