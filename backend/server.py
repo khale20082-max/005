@@ -134,6 +134,12 @@ class AIAssistantRequest(BaseModel):
     message: str
     conversation_context: Optional[List[dict]] = []
 
+class AISettingsUpdate(BaseModel):
+    name: Optional[str] = None
+    subtitle: Optional[str] = None
+    welcome_message: Optional[str] = None
+    system_prompt: Optional[str] = None
+
 class AdminLogin(BaseModel):
     password: str
 
