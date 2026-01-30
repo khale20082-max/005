@@ -130,6 +130,26 @@ class FriendRequestResponse(BaseModel):
     status: str  # pending, accepted, rejected
     created_at: str
 
+class PostCreate(BaseModel):
+    content: str
+    image_url: Optional[str] = None
+
+class PostUpdate(BaseModel):
+    content: Optional[str] = None
+    image_url: Optional[str] = None
+
+class PostResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    user_id: str
+    user_name: str
+    user_avatar: Optional[str] = ""
+    content: str
+    image_url: Optional[str] = None
+    likes: int = 0
+    created_at: str
+    updated_at: Optional[str] = None
+
 class AIAssistantRequest(BaseModel):
     message: str
     conversation_context: Optional[List[dict]] = []
@@ -143,6 +163,21 @@ class AISettingsUpdate(BaseModel):
 
 class AdminLogin(BaseModel):
     password: str
+
+# Banned names list
+BANNED_NAMES = [
+    "005", "٠٠٥", "00٥", "٠05", 
+    "مارسيل", "مارسل", "marcel", "marsel", "marsil", "marseel",
+    "مارسيـل", "مـارسيل", "مارسیل"
+]
+
+def is_name_banned(name: str) -> bool:
+    """Check if name contains any banned words"""
+    name_lower = name.lower().strip()
+    for banned in BANNED_NAMES:
+        if banned.lower() in name_lower:
+            return True
+    return False
 
 # ==================== HELPERS ====================
 
