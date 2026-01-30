@@ -188,8 +188,15 @@ const AdminPage = () => {
       const response = await axios.post(`${API}/admin/upload`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
-      setAiSettings({...aiSettings, avatar: response.data.file_url});
-      toast.success('تم رفع الصورة بنجاح - اضغط حفظ لتأكيد التغييرات');
+      const newAvatar = response.data.file_url;
+      
+      // Update local state
+      setAiSettings(prev => ({...prev, avatar: newAvatar}));
+      
+      // Save to database immediately
+      await axios.put(`${API}/admin/ai/settings`, { avatar: newAvatar });
+      
+      toast.success('تم رفع وحفظ الصورة بنجاح');
     } catch (error) {
       toast.error('فشل رفع الصورة');
     } finally {
