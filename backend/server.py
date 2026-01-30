@@ -13,7 +13,6 @@ import uuid
 from datetime import datetime, timezone, timedelta
 import hashlib
 import jwt
-import base64
 import shutil
 
 ROOT_DIR = Path(__file__).parent
@@ -34,6 +33,9 @@ JWT_ALGORITHM = "HS256"
 
 # Admin credentials
 ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'admin123')
+
+# Emergent LLM Key
+EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
 
 # Create the main app
 app = FastAPI()
@@ -76,7 +78,7 @@ class UserResponse(BaseModel):
 class MessageCreate(BaseModel):
     conversation_id: str
     content: Optional[str] = ""
-    message_type: str = "text"  # text, image, voice, file
+    message_type: str = "text"
     file_url: Optional[str] = None
 
 class MessageUpdate(BaseModel):
@@ -113,6 +115,25 @@ class ConversationResponse(BaseModel):
     created_at: str
     updated_at: Optional[str] = None
 
+class FriendRequestCreate(BaseModel):
+    to_user_id: str
+    message: Optional[str] = ""
+
+class FriendRequestResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    from_user_id: str
+    from_user_name: str
+    from_user_avatar: Optional[str] = ""
+    to_user_id: str
+    message: Optional[str] = ""
+    status: str  # pending, accepted, rejected
+    created_at: str
+
+class AIAssistantRequest(BaseModel):
+    message: str
+    conversation_context: Optional[List[dict]] = []
+
 class AdminLogin(BaseModel):
     password: str
 
@@ -147,12 +168,10 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
 
 @api_router.post("/auth/register")
 async def register(user_data: UserCreate):
-    # Check if email exists
     existing = await db.users.find_one({"email": user_data.email})
     if existing:
         raise HTTPException(status_code=400, detail="البريد الإلكتروني مسجل مسبقاً")
     
-    # Check user count (max 15)
     count = await db.users.count_documents({})
     if count >= 15:
         raise HTTPException(status_code=400, detail="تم الوصول للحد الأقصى من المستخدمين (15)")
@@ -174,13 +193,9 @@ async def register(user_data: UserCreate):
     await db.users.insert_one(user)
     token = create_token(user_id, user_data.email)
     
-    # Remove _id and password from response
     user_response = {k: v for k, v in user.items() if k not in ["password", "_id"]}
     
-    return {
-        "token": token,
-        "user": user_response
-    }
+    return {"token": token, "user": user_response}
 
 @api_router.post("/auth/login")
 async def login(credentials: UserLogin):
@@ -196,10 +211,7 @@ async def login(credentials: UserLogin):
         raise HTTPException(status_code=401, detail="الحساب معطل")
     
     token = create_token(user["id"], user["email"])
-    return {
-        "token": token,
-        "user": {k: v for k, v in user.items() if k != "password"}
-    }
+    return {"token": token, "user": {k: v for k, v in user.items() if k != "password"}}
 
 @api_router.get("/auth/me", response_model=UserResponse)
 async def get_me(current_user: dict = Depends(get_current_user)):
@@ -239,24 +251,122 @@ async def delete_user(user_id: str, current_user: dict = Depends(get_current_use
     await db.users.delete_one({"id": user_id})
     return {"message": "تم حذف الحساب بنجاح"}
 
+# ==================== FRIEND REQUEST ROUTES ====================
+
+@api_router.post("/friend-requests", response_model=FriendRequestResponse)
+async def send_friend_request(request_data: FriendRequestCreate, current_user: dict = Depends(get_current_user)):
+    if request_data.to_user_id == current_user["id"]:
+        raise HTTPException(status_code=400, detail="لا يمكنك إرسال طلب لنفسك")
+    
+    # Check if target user exists
+    target_user = await db.users.find_one({"id": request_data.to_user_id})
+    if not target_user:
+        raise HTTPException(status_code=404, detail="المستخدم غير موجود")
+    
+    # Check for existing pending request
+    existing = await db.friend_requests.find_one({
+        "from_user_id": current_user["id"],
+        "to_user_id": request_data.to_user_id,
+        "status": "pending"
+    })
+    if existing:
+        raise HTTPException(status_code=400, detail="يوجد طلب معلق بالفعل")
+    
+    # Check for existing conversation
+    existing_conv = await db.conversations.find_one({
+        "is_group": False,
+        "participant_ids": {"$all": [current_user["id"], request_data.to_user_id], "$size": 2}
+    })
+    if existing_conv:
+        raise HTTPException(status_code=400, detail="يوجد محادثة بينكما بالفعل")
+    
+    request_id = str(uuid.uuid4())
+    friend_request = {
+        "id": request_id,
+        "from_user_id": current_user["id"],
+        "from_user_name": current_user["name"],
+        "from_user_avatar": current_user.get("avatar", ""),
+        "to_user_id": request_data.to_user_id,
+        "message": request_data.message or "",
+        "status": "pending",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.friend_requests.insert_one(friend_request)
+    return {k: v for k, v in friend_request.items() if k != "_id"}
+
+@api_router.get("/friend-requests/received", response_model=List[FriendRequestResponse])
+async def get_received_requests(current_user: dict = Depends(get_current_user)):
+    requests = await db.friend_requests.find(
+        {"to_user_id": current_user["id"], "status": "pending"},
+        {"_id": 0}
+    ).to_list(100)
+    return requests
+
+@api_router.get("/friend-requests/sent", response_model=List[FriendRequestResponse])
+async def get_sent_requests(current_user: dict = Depends(get_current_user)):
+    requests = await db.friend_requests.find(
+        {"from_user_id": current_user["id"]},
+        {"_id": 0}
+    ).to_list(100)
+    return requests
+
+@api_router.put("/friend-requests/{request_id}/accept")
+async def accept_friend_request(request_id: str, current_user: dict = Depends(get_current_user)):
+    friend_request = await db.friend_requests.find_one({"id": request_id, "to_user_id": current_user["id"]})
+    if not friend_request:
+        raise HTTPException(status_code=404, detail="الطلب غير موجود")
+    
+    if friend_request["status"] != "pending":
+        raise HTTPException(status_code=400, detail="الطلب تمت معالجته مسبقاً")
+    
+    # Update request status
+    await db.friend_requests.update_one({"id": request_id}, {"$set": {"status": "accepted"}})
+    
+    # Create conversation
+    conv_id = str(uuid.uuid4())
+    conversation = {
+        "id": conv_id,
+        "participant_ids": [friend_request["from_user_id"], current_user["id"]],
+        "is_group": False,
+        "group_name": None,
+        "group_avatar": None,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.conversations.insert_one(conversation)
+    
+    return {"message": "تم قبول الطلب وإنشاء المحادثة", "conversation_id": conv_id}
+
+@api_router.put("/friend-requests/{request_id}/reject")
+async def reject_friend_request(request_id: str, current_user: dict = Depends(get_current_user)):
+    friend_request = await db.friend_requests.find_one({"id": request_id, "to_user_id": current_user["id"]})
+    if not friend_request:
+        raise HTTPException(status_code=404, detail="الطلب غير موجود")
+    
+    await db.friend_requests.update_one({"id": request_id}, {"$set": {"status": "rejected"}})
+    return {"message": "تم رفض الطلب"}
+
 # ==================== CONVERSATION ROUTES ====================
 
 @api_router.post("/conversations", response_model=ConversationResponse)
 async def create_conversation(conv_data: ConversationCreate, current_user: dict = Depends(get_current_user)):
-    # Ensure current user is in participants
     participant_ids = list(set(conv_data.participant_ids + [current_user["id"]]))
     
-    # Check group size limit
     if conv_data.is_group and len(participant_ids) > 15:
         raise HTTPException(status_code=400, detail="الحد الأقصى للمجموعة 15 عضو")
     
-    # Check for existing DM conversation
     if not conv_data.is_group and len(participant_ids) == 2:
         existing = await db.conversations.find_one({
             "is_group": False,
             "participant_ids": {"$all": participant_ids, "$size": 2}
         }, {"_id": 0})
         if existing:
+            participants = await db.users.find(
+                {"id": {"$in": existing["participant_ids"]}},
+                {"_id": 0, "password": 0}
+            ).to_list(100)
+            existing["participants"] = participants
             return existing
     
     conv_id = str(uuid.uuid4())
@@ -272,14 +382,15 @@ async def create_conversation(conv_data: ConversationCreate, current_user: dict 
     
     await db.conversations.insert_one(conversation)
     
-    # Add participants info
     participants = await db.users.find(
         {"id": {"$in": participant_ids}},
         {"_id": 0, "password": 0}
     ).to_list(100)
-    conversation["participants"] = participants
     
-    return conversation
+    response = {k: v for k, v in conversation.items() if k != "_id"}
+    response["participants"] = participants
+    
+    return response
 
 @api_router.get("/conversations", response_model=List[ConversationResponse])
 async def get_conversations(current_user: dict = Depends(get_current_user)):
@@ -288,7 +399,6 @@ async def get_conversations(current_user: dict = Depends(get_current_user)):
         {"_id": 0}
     ).sort("updated_at", -1).to_list(100)
     
-    # Enrich with participants and last message
     for conv in conversations:
         participants = await db.users.find(
             {"id": {"$in": conv["participant_ids"]}},
@@ -351,7 +461,6 @@ async def delete_conversation(conv_id: str, current_user: dict = Depends(get_cur
 
 @api_router.post("/messages", response_model=MessageResponse)
 async def create_message(msg_data: MessageCreate, current_user: dict = Depends(get_current_user)):
-    # Verify user is in conversation
     conv = await db.conversations.find_one({
         "id": msg_data.conversation_id,
         "participant_ids": current_user["id"]
@@ -375,17 +484,15 @@ async def create_message(msg_data: MessageCreate, current_user: dict = Depends(g
     
     await db.messages.insert_one(message)
     
-    # Update conversation timestamp
     await db.conversations.update_one(
         {"id": msg_data.conversation_id},
         {"$set": {"updated_at": datetime.now(timezone.utc).isoformat()}}
     )
     
-    return message
+    return {k: v for k, v in message.items() if k != "_id"}
 
 @api_router.get("/messages/{conv_id}", response_model=List[MessageResponse])
 async def get_messages(conv_id: str, since: Optional[str] = None, current_user: dict = Depends(get_current_user)):
-    # Verify user is in conversation
     conv = await db.conversations.find_one({
         "id": conv_id,
         "participant_ids": current_user["id"]
@@ -435,6 +542,83 @@ async def delete_message(msg_id: str, current_user: dict = Depends(get_current_u
     
     return {"message": "تم حذف الرسالة بنجاح"}
 
+# ==================== AI ASSISTANT ROUTES ====================
+
+@api_router.post("/ai/suggest")
+async def get_ai_suggestion(request_data: AIAssistantRequest, current_user: dict = Depends(get_current_user)):
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(status_code=500, detail="مفتاح الذكاء الاصطناعي غير متوفر")
+    
+    try:
+        from emergentintegrations.llm.chat import LlmChat, UserMessage
+        
+        # Build context from conversation
+        context_text = ""
+        if request_data.conversation_context:
+            for msg in request_data.conversation_context[-10:]:  # Last 10 messages
+                sender = "أنت" if msg.get("is_mine") else msg.get("sender_name", "الآخر")
+                context_text += f"{sender}: {msg.get('content', '')}\n"
+        
+        system_message = """أنت مساعد ذكي في تطبيق محادثات عربي. مهمتك:
+1. اقتراح ردود مناسبة وطبيعية بالعربية
+2. المساعدة في صياغة الرسائل
+3. الرد بشكل مختصر ومفيد
+4. استخدام لغة ودية ومهذبة
+قدم 2-3 اقتراحات للرد إذا طُلب منك ذلك."""
+        
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"ai-assist-{current_user['id']}",
+            system_message=system_message
+        ).with_model("openai", "gpt-5.2")
+        
+        user_prompt = f"""السياق السابق للمحادثة:
+{context_text}
+
+طلب المستخدم: {request_data.message}
+
+قدم ردك أو اقتراحاتك:"""
+        
+        user_message = UserMessage(text=user_prompt)
+        response = await chat.send_message(user_message)
+        
+        return {"response": response, "success": True}
+    
+    except Exception as e:
+        logging.error(f"AI Assistant Error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"خطأ في المساعد الذكي: {str(e)}")
+
+@api_router.post("/ai/chat")
+async def chat_with_ai(request_data: AIAssistantRequest, current_user: dict = Depends(get_current_user)):
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(status_code=500, detail="مفتاح الذكاء الاصطناعي غير متوفر")
+    
+    try:
+        from emergentintegrations.llm.chat import LlmChat, UserMessage
+        
+        system_message = """أنت مساعد ذكي ودود في تطبيق محادثات عربي اسمه "تواصل". 
+تساعد المستخدمين في:
+- الإجابة على أسئلتهم
+- المساعدة في صياغة الرسائل
+- تقديم نصائح للتواصل الفعال
+- المحادثة الودية
+رد دائماً بالعربية وبأسلوب لطيف ومختصر."""
+        
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"ai-chat-{current_user['id']}",
+            system_message=system_message
+        ).with_model("openai", "gpt-5.2")
+        
+        user_message = UserMessage(text=request_data.message)
+        response = await chat.send_message(user_message)
+        
+        return {"response": response, "success": True}
+    
+    except Exception as e:
+        logging.error(f"AI Chat Error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"خطأ في المحادثة: {str(e)}")
+
 # ==================== FILE UPLOAD ROUTES ====================
 
 @api_router.post("/upload")
@@ -442,18 +626,47 @@ async def upload_file(
     file: UploadFile = File(...),
     current_user: dict = Depends(get_current_user)
 ):
-    # Generate unique filename
     ext = file.filename.split(".")[-1] if "." in file.filename else ""
     filename = f"{uuid.uuid4()}.{ext}"
     filepath = UPLOAD_DIR / filename
     
-    # Save file
     with open(filepath, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
     
-    # Return URL
     file_url = f"/api/uploads/{filename}"
     return {"file_url": file_url, "filename": filename}
+
+# ==================== SEARCH ROUTES ====================
+
+@api_router.get("/search/users")
+async def search_users(q: str, current_user: dict = Depends(get_current_user)):
+    users = await db.users.find(
+        {"$or": [
+            {"name": {"$regex": q, "$options": "i"}},
+            {"email": {"$regex": q, "$options": "i"}}
+        ]},
+        {"_id": 0, "password": 0}
+    ).to_list(50)
+    return users
+
+@api_router.get("/search/messages")
+async def search_messages(q: str, current_user: dict = Depends(get_current_user)):
+    convs = await db.conversations.find(
+        {"participant_ids": current_user["id"]},
+        {"id": 1}
+    ).to_list(100)
+    conv_ids = [c["id"] for c in convs]
+    
+    messages = await db.messages.find(
+        {
+            "conversation_id": {"$in": conv_ids},
+            "content": {"$regex": q, "$options": "i"},
+            "is_deleted": False
+        },
+        {"_id": 0}
+    ).to_list(100)
+    
+    return messages
 
 # ==================== ADMIN ROUTES ====================
 
@@ -531,46 +744,15 @@ async def admin_get_stats(is_admin: bool = Depends(verify_admin)):
     conversation_count = await db.conversations.count_documents({})
     message_count = await db.messages.count_documents({})
     group_count = await db.conversations.count_documents({"is_group": True})
+    request_count = await db.friend_requests.count_documents({})
     
     return {
         "users": user_count,
         "conversations": conversation_count,
         "messages": message_count,
-        "groups": group_count
+        "groups": group_count,
+        "friend_requests": request_count
     }
-
-# ==================== SEARCH ROUTES ====================
-
-@api_router.get("/search/users")
-async def search_users(q: str, current_user: dict = Depends(get_current_user)):
-    users = await db.users.find(
-        {"$or": [
-            {"name": {"$regex": q, "$options": "i"}},
-            {"email": {"$regex": q, "$options": "i"}}
-        ]},
-        {"_id": 0, "password": 0}
-    ).to_list(50)
-    return users
-
-@api_router.get("/search/messages")
-async def search_messages(q: str, current_user: dict = Depends(get_current_user)):
-    # Get user's conversations
-    convs = await db.conversations.find(
-        {"participant_ids": current_user["id"]},
-        {"id": 1}
-    ).to_list(100)
-    conv_ids = [c["id"] for c in convs]
-    
-    messages = await db.messages.find(
-        {
-            "conversation_id": {"$in": conv_ids},
-            "content": {"$regex": q, "$options": "i"},
-            "is_deleted": False
-        },
-        {"_id": 0}
-    ).to_list(100)
-    
-    return messages
 
 # Include the router
 app.include_router(api_router)
